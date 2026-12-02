@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Password Strength Checker</title>
+  <style>
+    :root {
+      --bg: #f2f4ea;
+      --surface: #fbf8f0;
+      --surface-soft: #f7f2e6;
+      --olive: #5e6b3b;
+      --olive-dark: #49542d;
+      --olive-light: #8a975f;
+      --sage: #a9b79a;
+      --sage-light: #c9d2be;
+      --red: #a4473f;
+      --text: #2e3326;
+      --muted: #7a7f6b;
+      --border: #d8d3c2;
+      --weak: #a4473f;
+      --medium: #a98b45;
+      --strong: #5e6b3b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 40px 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, #f2f4ea 0%, #e3ead1 50%, #cdd8b6 100%);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ===== Floating machinery background ===== */
+    #bg-anim {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .gear {
+      position: absolute;
+      animation: float var(--float, 16s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+    .gear svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      fill: currentColor;
+      animation: spin var(--spin, 40s) linear infinite;
+    }
+    .gear.reverse svg { animation-direction: reverse; }
+
+    .g1 { top: 6%;  left: 5%;   width: 130px; height: 130px; color: var(--olive);       opacity: .16; --spin: 46s; --float: 18s; }
+    .g2 { top: 10%; right: 6%;  width: 190px; height: 190px; color: var(--sage);        opacity: .30; --spin: 60s; --float: 22s; --delay: 1.5s; }
+    .g3 { bottom: 8%; left: 9%; width: 150px; height: 150px; color: var(--olive-light); opacity: .20; --spin: 52s; --float: 20s; --delay: .8s; }
+    .g4 { bottom: 13%; right: 5%; width: 104px; height: 104px; color: var(--olive);     opacity: .18; --spin: 38s; --float: 15s; --delay: 2.2s; }
+    .g5 { top: 42%; left: 2%;   width: 74px;  height: 74px;  color: var(--red);         opacity: .10; --spin: 30s; --float: 13s; --delay: 1s; }
+    .g6 { top: 58%; right: 4%;  width: 90px;  height: 90px;  color: var(--sage);        opacity: .18; --spin: 44s; --float: 17s; --delay: .4s; }
+    .g7 { top: 30%; left: 50%;  width: 440px; height: 440px; color: var(--olive);       opacity: .045; --spin: 110s; --float: 26s; transform: translate(-50%, 0); }
+    .g8 { bottom: 24%; left: 46%; width: 64px; height: 64px; color: var(--sage);        opacity: .14; --spin: 34s; --float: 14s; --delay: 1.8s; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50%      { transform: translateY(-26px) rotate(6deg); }
+    }
+
+    /* ===== Card ===== */
+    .card {
+      position: relative;
+      width: min(100%, 520px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 44px 40px 40px;
+      box-shadow:
+        0 1px 0 rgba(255, 255, 255, .8) inset,
+        0 30px 60px -24px rgba(73, 84, 45, .30),
+        0 12px 28px -16px rgba(73, 84, 45, .22);
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--olive), var(--sage), var(--red));
+      opacity: .85;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--olive);
+    }
+    .eyebrow::before {
+      content: "";
+      width: 22px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--olive);
+      opacity: .7;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 2rem;
+      font-weight: 600;
+      letter-spacing: .01em;
+      color: var(--text);
+      line-height: 1.15;
+    }
+    p.subtitle {
+      margin: 0 0 30px;
+      color: var(--muted);
+      font-size: .95rem;
+      line-height: 1.55;
+      max-width: 42ch;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 9px;
+      font-weight: 600;
+      font-size: .9rem;
+      letter-spacing: .01em;
+    }
+    .input-row { display: flex; gap: 10px; }
+    .password-field { position: relative; flex: 1; min-width: 0; }
+    input[type="password"],
+    input[type="text"]#password {
+      width: 100%;
+      padding: 13px 48px 13px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 1rem;
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    input[type="password"]::placeholder,
+    input[type="text"]#password::placeholder { color: #a7ab9a; }
+    input[type="password"]:focus,
+    input[type="text"]#password:focus {
+      outline: none;
+      border-color: var(--olive);
+      background: #fffdf8;
+      box-shadow: 0 0 0 4px rgba(94, 107, 59, .16);
+    }
+
+    .toggle-visibility {
+      position: absolute;
+      top: 50%;
+      right: 8px;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: auto;
+      padding: 8px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      box-shadow: none;
+      cursor: pointer;
+      transition: color .16s ease, background .16s ease;
+    }
+    .toggle-visibility:hover,
+    .toggle-visibility:active {
+      background: var(--sage-light);
+      color: var(--olive);
+      transform: translateY(-50%);
+    }
+    .toggle-visibility:focus-visible {
+      outline: 2px solid var(--olive);
+      outline-offset: 1px;
+    }
+    .toggle-visibility svg { width: 20px; height: 20px; display: block; }
+    .toggle-visibility .icon-eye-off { display: none; }
+    .toggle-visibility.is-visible .icon-eye { display: none; }
+    .toggle-visibility.is-visible .icon-eye-off { display: block; }
+
+    button {
+      padding: 13px 24px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--olive);
+      color: #fbf8f0;
+      font-size: .98rem;
+      font-weight: 600;
+      letter-spacing: .02em;
+      cursor: pointer;
+      transition: background .18s ease, transform .12s ease, box-shadow .18s ease;
+      box-shadow: 0 10px 20px -12px rgba(73, 84, 45, .8);
+    }
+    button:hover { background: var(--olive-dark); transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .result {
+      margin-top: 28px;
+      padding: 20px 22px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--sage);
+      min-height: 88px;
+      transition: border-color .2s ease;
+    }
+    .result.Weak { border-left-color: var(--weak); }
+    .result.Medium { border-left-color: var(--medium); }
+    .result.Strong { border-left-color: var(--strong); }
+    .result .label-text {
+      color: var(--muted);
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .14em;
+    }
+    .result .value {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.9rem;
+      font-weight: 600;
+      margin-top: 4px;
+      color: var(--text);
+    }
+    .result .meta { color: var(--muted); margin-top: 6px; font-size: .88rem; }
+    .Weak .value { color: var(--weak); }
+    .Medium .value { color: var(--medium); }
+    .Strong .value { color: var(--strong); }
+    .error { border-left-color: var(--red); }
+    .error .value { color: var(--red); }
+
+    .scores { margin-top: 18px; display: grid; gap: 12px; }
+    .score-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 46px;
+      align-items: center;
+      gap: 10px;
+      font-size: .85rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--sage-light);
+      overflow: hidden;
+    }
+    .fill { height: 100%; border-radius: 999px; transition: width .45s ease; }
+    .fill.Weak { background: var(--weak); }
+    .fill.Medium { background: var(--medium); }
+    .fill.Strong { background: var(--strong); }
+
+    .breakdown {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+      gap: 8px;
+    }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 6px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .stat .num {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--olive);
+      line-height: 1;
+    }
+    .stat .name {
+      font-size: .64rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gear, .gear svg { animation: none !important; }
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 34px 24px 28px; border-radius: 16px; }
+      h1 { font-size: 1.65rem; }
+      .input-row { flex-direction: column; }
+      button { width: 100%; }
+      .g7 { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-anim" aria-hidden="true">
+    <svg width="0" height="0" style="position:absolute" focusable="false">
+      <symbol id="gear-symbol" viewBox="0 0 24 24">
+        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/>
+      </symbol>
+    </svg>
+
+    <div class="gear g1"><svg><use href="#gear-symbol"/></svg></div>
+    <div class="gear g2 reverse"><svg><use href="#gear-symbol"/></svg></div>
+    <div class="gear g3"><svg><use href="#gear-symbol"/></svg></div>
+    <div class="gear g4 reverse"><svg><use href="#gear-symbol"/></svg></div>
+    <div class="gear g5"><svg><use href="#gear-symbol"/></svg></div>
+    <div class="gear g6 reverse"><svg><use href="#gear-symbol"/></svg></div>
+    <div class="gear g7"><svg><use href="#gear-symbol"/></svg></div>
+    <div class="gear g8 reverse"><svg><use href="#gear-symbol"/></svg></div>
+  </div>
+
+  <main class="card">
+    <span class="eyebrow">Security Suite</span>
+    <h1>Password Strength Checker</h1>
+    <p class="subtitle">Powered by a machine learning model trained on 669,879 passwords.</p>
+
+    <form id="check-form">
+      <label for="password">Enter a password</label>
+      <div class="input-row">
+        <div class="password-field">
+          <input type="password" id="password" name="password" placeholder="Type a password..." autocomplete="off" required>
+          <button type="button" class="toggle-visibility" id="toggle-visibility" aria-label="Show password" aria-pressed="false">
+            <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3l18 18"/>
+              <path d="M10.6 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17.7 17.7 0 0 1-3.4 4.1"/>
+              <path d="M6.3 6.3A17.6 17.6 0 0 0 2 12s3.5 7 10 7a10.5 10.5 0 0 0 4.1-.8"/>
+              <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+            </svg>
+          </button>
+        </div>
+        <button type="submit" id="submit-button">Check</button>
+      </div>
+    </form>
+
+    <section class="breakdown" aria-live="polite">
+      <div class="stat"><span class="num" id="stat-length">0</span><span class="name">Length</span></div>
+      <div class="stat"><span class="num" id="stat-upper">0</span><span class="name">Uppercase</span></div>
+      <div class="stat"><span class="num" id="stat-lower">0</span><span class="name">Lowercase</span></div>
+      <div class="stat"><span class="num" id="stat-digits">0</span><span class="name">Digits</span></div>
+      <div class="stat"><span class="num" id="stat-special">0</span><span class="name">Special</span></div>
+    </section>
+
+    <section id="result" class="result" aria-live="polite">
+      <div class="label-text">Result</div>
+      <div class="value">--</div>
+      <div class="meta">Enter a password and press Check.</div>
+    </section>
+    <div id="scores" class="scores"></div>
+  </main>
+
+  <script>
+    const form = document.getElementById("check-form");
+    const input = document.getElementById("password");
+    const button = document.getElementById("submit-button");
+    const result = document.getElementById("result");
+    const scores = document.getElementById("scores");
+    const toggle = document.getElementById("toggle-visibility");
+    const statEls = {
+      length: document.getElementById("stat-length"),
+      upper: document.getElementById("stat-upper"),
+      lower: document.getElementById("stat-lower"),
+      digits: document.getElementById("stat-digits"),
+      special: document.getElementById("stat-special")
+    };
+
+    toggle.addEventListener("click", () => {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      toggle.classList.toggle("is-visible", show);
+      toggle.setAttribute("aria-pressed", String(show));
+      toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      input.focus();
+    });
+
+    function updateBreakdown(pw) {
+      const count = (re) => (pw.match(re) || []).length;
+      statEls.length.textContent = pw.length;
+      statEls.upper.textContent = count(/[A-Z]/g);
+      statEls.lower.textContent = count(/[a-z]/g);
+      statEls.digits.textContent = count(/[0-9]/g);
+      statEls.special.textContent = count(/[^A-Za-z0-9]/g);
+    }
+
+    input.addEventListener("input", () => updateBreakdown(input.value));
+    updateBreakdown(input.value);
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const password = input.value;
+      if (!password) {
+        result.className = "result error";
+        result.innerHTML = '<div class="label-text">Result</div><div class="value">Error</div><div class="meta">Please enter a password.</div>';
+        scores.innerHTML = "";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Checking...";
+      result.className = "result";
+      result.innerHTML = '<div class="label-text">Result</div><div class="value">...</div><div class="meta">Asking the backend...</div>';
+
+      try {
+        const response = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Request failed");
+
+        const strength = data.strength;
+        result.className = `result ${strength}`;
+        result.innerHTML = `
+          <div class="label-text">Result</div>
+          <div class="value">${strength}</div>
+          <div class="meta">Confidence: ${(data.confidence * 100).toFixed(1)}% &nbsp;|&nbsp; Length: ${data.password_length}</div>
+        `;
+        scores.innerHTML = Object.entries(data.scores).map(([name, value]) => `
+          <div class="score-row">
+            <span>${name}</span>
+            <div class="bar"><div class="fill ${name}" style="width: ${(value * 100).toFixed(1)}%"></div></div>
+            <span>${(value * 100).toFixed(0)}%</span>
+          </div>
+        `).join("");
+      } catch (error) {
+        result.className = "result error";
+        result.innerHTML = `<div class="label-text">Result</div><div class="value">Error</div><div class="meta">${error.message}</div>`;
+        scores.innerHTML = "";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Check";
+      }
+    });
+  </script>
+</body>
+</html>

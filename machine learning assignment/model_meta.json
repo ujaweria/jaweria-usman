@@ -1,0 +1,91 @@
+{
+  "dataset": "data_processed.csv",
+  "rows": 669879,
+  "train_rows": 535903,
+  "test_rows": 133976,
+  "features": [
+    "length",
+    "upper_count",
+    "lower_count",
+    "digit_count",
+    "special_count",
+    "other_count",
+    "upper_ratio",
+    "lower_ratio",
+    "digit_ratio",
+    "special_ratio",
+    "other_ratio",
+    "unique_chars",
+    "unique_ratio",
+    "max_repeat",
+    "class_transitions",
+    "has_upper",
+    "has_lower",
+    "has_digit",
+    "has_special",
+    "unique_specials",
+    "unique_digits"
+  ],
+  "classes": {
+    "0": "Weak",
+    "1": "Medium",
+    "2": "Strong"
+  },
+  "label_counts": {
+    "0": 89702,
+    "1": 496801,
+    "2": 83376
+  },
+  "accuracy": 0.9996865110168985,
+  "classification_report": {
+    "0": {
+      "precision": 0.9997213863813663,
+      "recall": 1.0,
+      "f1-score": 0.9998606737815923,
+      "support": 17941.0
+    },
+    "1": {
+      "precision": 0.9996679713046716,
+      "recall": 0.9999597423510467,
+      "f1-score": 0.9998138355413109,
+      "support": 99360.0
+    },
+    "2": {
+      "precision": 0.9997596298299382,
+      "recall": 0.9977211394302848,
+      "f1-score": 0.9987393444591187,
+      "support": 16675.0
+    },
+    "accuracy": 0.9996865110168985,
+    "macro avg": {
+      "precision": 0.999716329171992,
+      "recall": 0.9992269605937771,
+      "f1-score": 0.9994712845940072,
+      "support": 133976.0
+    },
+    "weighted avg": {
+      "precision": 0.9996865322842485,
+      "recall": 0.9996865110168985,
+      "f1-score": 0.9996863738024423,
+      "support": 133976.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      17941,
+      0,
+      0
+    ],
+    [
+      0,
+      99356,
+      4
+    ],
+    [
+      5,
+      33,
+      16637
+    ]
+  ],
+  "model_file": "password_model.joblib"
+}
